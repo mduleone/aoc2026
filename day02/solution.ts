@@ -8,30 +8,24 @@ import {
   rearrangeTest03,
 } from './data';
 
-const orderString = 'roygbv';
+const order = 'roygbv';
 
-const getMoveDiff = (move: string) => {
-  const [first, second] = move.split('');
-  const firstIndex = orderString.indexOf(first);
-  const secondIndex = orderString.indexOf(second);
-  if (firstIndex === secondIndex) {
-    return orderString.length;
+const getMoveLength = (first: string, second: string) => {
+  if (first === second) {
+    return order.length;
   }
+  const [firstIndex, secondIndex] = [first, second].map((letter) => order.indexOf(letter));
 
-  if (secondIndex > firstIndex) {
-    return secondIndex - firstIndex;
-  }
-
-  return orderString.length - firstIndex + secondIndex;
+  return (order.length - firstIndex + secondIndex) % order.length;
 };
 
 const getScore = (program: string) => {
-  return program.split('').reduce((score, currentPosition, index, arr) => {
+  return program.split('').reduce((score, currentInstruction, index, arr) => {
     if (index === 0) {
-      return getMoveDiff(`r${currentPosition}`);
+      return getMoveLength('r', currentInstruction);
     }
 
-    return score + getMoveDiff(`${arr[index - 1]}${currentPosition}`);
+    return score + getMoveLength(arr[index - 1], currentInstruction);
   }, 0);
 };
 

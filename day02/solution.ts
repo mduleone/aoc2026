@@ -18,6 +18,7 @@ const getMoveLength = (first: string, second: string) => {
 
   return (order.length - firstIndex + secondIndex) % order.length;
 };
+const getMoveLengthFrom = (first: string) => (second: string) => getMoveLength(first, second);
 
 const getScore = (program: string) => {
   return program.split('').reduce((score, currentInstruction, index, arr) => {
@@ -32,23 +33,36 @@ const getScore = (program: string) => {
 console.log({ test01: getScore(test01[0]) });
 console.log({ test02: getScore(test02[0]) });
 console.log({ test03: getScore(test03[0]) });
-
 console.log({ data: getScore(data[0]) });
+
+const getFarthestMove = (currentLocation: string, availableMoves: string[]): string => {
+  const getFromCurrent = getMoveLengthFrom(currentLocation);
+  const farthestMove = availableMoves.reduce(
+    (farthest, candidate) =>
+      getFromCurrent(candidate) > getFromCurrent(farthest) ? candidate : farthest,
+    '',
+  );
+
+  return farthestMove;
+};
 
 const rearrangeData = (rawInput: string) => {
   const input = rawInput.split('');
-  const rs = input.filter((el) => el === 'r');
-  const os = input.filter((el) => el === 'o');
-  const ys = input.filter((el) => el === 'y');
-  const gs = input.filter((el) => el === 'g');
-  const bs = input.filter((el) => el === 'b');
-  const vs = input.filter((el) => el === 'v');
+  let currentPosition = 'r';
+  let availableMoves = order.split('');
+  const outputArray: string[] = [];
+  while (availableMoves.length > 0) {
+    const nextMove = getFarthestMove(currentPosition, availableMoves);
+    const nextMoveSet = input.filter((el) => el === nextMove);
+    outputArray.push(...nextMoveSet);
+    currentPosition = nextMove;
+    availableMoves = availableMoves.filter((move) => move !== nextMove);
+  }
 
-  return [...rs, ...vs, ...bs, ...gs, ...ys, ...os].join('');
+  return outputArray.join('');
 };
 
 console.log({ rearrangeTest01: getScore(rearrangeData(rearrangeTest01[0])) });
 console.log({ rearrangeTest02: getScore(rearrangeData(rearrangeTest02[0])) });
 console.log({ rearrangeTest03: getScore(rearrangeData(rearrangeTest03[0])) });
-
 console.log({ rearrangeData: getScore(rearrangeData(data[0])) });

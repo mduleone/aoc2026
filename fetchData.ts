@@ -8,32 +8,60 @@ const [, , day] = process.argv;
 
 const session = process.env.session;
 
-fetch(`https://adventofcode.com/2026/day/${day}/input`, {
-  headers: {
-    cookie: `session=${session}`,
-  },
-  method: 'GET',
-})
-  .then((data) => data.text())
-  .then((data) => data.split('\n').filter((el) => el))
-  .then((data) => {
-    const dataStr = `
+const dataFilePath = `./day${day.padStart(2, '0')}/data.ts`;
+const solutionFilePath = `./day${day.padStart(2, '0')}/solution.ts`;
+
+const writeIfMissing = (
+  filePath: string,
+  contents: string,
+  successMessage: string,
+) => {
+  if (fs.existsSync(filePath)) {
+    console.log(`'${filePath}' already exists, leaving it alone`);
+    return;
+  }
+
+  fs.mkdirSync(dirname(filePath), { recursive: true });
+  fs.writeFile(filePath, contents, (err) => {
+    if (err) {
+      console.log({ err });
+      return;
+    }
+
+    console.log(successMessage);
+  });
+};
+
+writeIfMissing(
+  solutionFilePath,
+  `import { data } from './data';\n\nconsole.log({ data });`,
+  `Created solution file for day ${day}, '${solutionFilePath}', run it with 'npm run day ${day}' to see the data logged in the console`,
+);
+
+if (fs.existsSync(dataFilePath)) {
+  console.log(`'${dataFilePath}' already exists, leaving it alone`);
+} else {
+  fetch(`https://adventofcode.com/2026/day/${day}/input`, {
+    headers: {
+      cookie: `session=${session}`,
+    },
+    method: 'GET',
+  })
+    .then((data) => data.text())
+    .then((data) => data.split('\n').filter((el) => el))
+    .then((data) => {
+      const dataStr = `
 export const test = [
 
 ];
 
-export const data = ${JSON.stringify(data, null, 2)};`.trim();
+export const data = ${JSON.stringify(data, null, 2)};
+`.trim();
 
-    const filePath = `./day${day.padStart(2, '0')}/data.ts`;
-    fs.mkdirSync(dirname(filePath), { recursive: true });
-    fs.writeFile(filePath, dataStr, (err) => {
-      if (err) {
-        console.log({ err });
-        return;
-      }
-
-      console.log(
-        `Fetched data for day ${day}, exported as 'data' from './data/day${day.padStart(2, '0')}.ts'`,
+      writeIfMissing(
+        dataFilePath,
+        dataStr,
+        `Fetched data for day ${day}, exported as 'data' from '${dataFilePath}'`,
       );
     });
-  });
+}

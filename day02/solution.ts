@@ -1,12 +1,12 @@
+import { data } from './data';
 import {
-  data,
   test01,
   test02,
   test03,
   rearrangeTest01,
   rearrangeTest02,
   rearrangeTest03,
-} from './data';
+} from './testData';
 
 const order = 'roygbv';
 

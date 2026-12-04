@@ -1,4 +1,5 @@
-import { data, test } from './data';
+import { data } from './data';
+import { test } from './testData';
 
 const getOccurrences = (input: string[]): Record<string, number> =>
   input.reduce(

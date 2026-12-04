@@ -1,3 +1,4 @@
+import { data } from './data';
 import {
   test1,
   test2,
@@ -17,8 +18,7 @@ import {
   test16,
   test17,
   test18,
-  data,
-} from './data';
+} from './testData';
 
 type Point = [number, number];
 type Rhombus = [Point, Point, Point, Point];
@@ -85,40 +85,24 @@ const processDataSquare = (data: string[]) => {
   return squarePointSet.size;
 };
 
-// export const test14 = [
-//   '....#..',
-//   '.......',
-//   '#......',
-//   '.......',
-//   '......#',
-//   '.......',
-//   '..#....',
-// ];
-// export const test15 = [
-//   '#..#..#',
-//   '.......',
-//   '.......',
-//   '#..#..#',
-//   '.......',
-//   '.......',
-//   '#..#..#',
-// ];
-// export const test16 = [
-//   '.......',
-//   '....1..',
-//   '......2',
-//   '...s...',
-//   '.....e.',
-//   '..4....',
-//   '....3..',
-// ];
-// rise: 1, run: 2
-// start: 3,3
-// end: 5,4
-// 1: 4,1
-// 2: 6,2
-// 3: 4,6
-// 4: 2,5
+/*
+ *   0123456
+ * 0 .......
+ * 1 ....1..
+ * 2 ......2
+ * 3 ...s...
+ * 4 .....e.
+ * 5 ..4....
+ * 6 ....3..
+ *
+ * rise: 1, run: 2
+ * start: 3,3
+ * end: 5,4
+ * 1: 4,1
+ * 2: 6,2
+ * 3: 4,6
+ * 4: 2,5
+ */
 
 const getPossibleRhombusPointsWithWidth = (start: Point, end: Point, width: number): Point[] => {
   const rise = end[1] - start[1];

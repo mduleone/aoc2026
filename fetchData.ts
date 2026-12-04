@@ -9,13 +9,10 @@ const [, , day] = process.argv;
 const session = process.env.session;
 
 const dataFilePath = `./day${day.padStart(2, '0')}/data.ts`;
+const testDataFilePath = `./day${day.padStart(2, '0')}/testData.ts`;
 const solutionFilePath = `./day${day.padStart(2, '0')}/solution.ts`;
 
-const writeIfMissing = (
-  filePath: string,
-  contents: string,
-  successMessage: string,
-) => {
+const writeIfMissing = (filePath: string, contents: string, successMessage: string) => {
   if (fs.existsSync(filePath)) {
     console.log(`'${filePath}' already exists, leaving it alone`);
     return;
@@ -34,7 +31,7 @@ const writeIfMissing = (
 
 writeIfMissing(
   solutionFilePath,
-  `import { data } from './data';\n\nconsole.log({ data });`,
+  `import { data } from './data';\nimport { test } from './testData';\n\nconsole.log({ data, test });`,
   `Created solution file for day ${day}, '${solutionFilePath}', run it with 'npm run day ${day}' to see the data logged in the console`,
 );
 
@@ -50,18 +47,16 @@ if (fs.existsSync(dataFilePath)) {
     .then((data) => data.text())
     .then((data) => data.split('\n').filter((el) => el))
     .then((data) => {
-      const dataStr = `
-export const test = [
-
-];
-
-export const data = ${JSON.stringify(data, null, 2)};
-`.trim();
-
       writeIfMissing(
         dataFilePath,
-        dataStr,
+        `export const data = ${JSON.stringify(data, null, 2)};`.trim(),
         `Fetched data for day ${day}, exported as 'data' from '${dataFilePath}'`,
+      );
+
+      writeIfMissing(
+        testDataFilePath,
+        `export const test = [];`,
+        `Created empty test data file for day ${day}, '${testDataFilePath}', add your test data to it`,
       );
     });
 }

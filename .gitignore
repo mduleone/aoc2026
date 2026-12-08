@@ -156,5 +156,8 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
+# MacOS
+.DS_Store
+
 # Advent of Code puzzle input
 day*/data.*

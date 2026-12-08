@@ -51,9 +51,26 @@ const fillRhombusSet = (
   return rhombusPointSet;
 };
 
+const transformForestArraysIntoForestSet = (forestArrays: string[]): Set<string> => {
+  const forest: Set<string> = new Set();
+  for (let y = 0, mY = forestArrays.length; y < mY; y++) {
+    for (let x = 0, mX = forestArrays[y].length; x < mX; x++) {
+      if (forestArrays[y].charAt(x) === '#') {
+        forest.add(`${x.toString().padStart(3, '0')},${y.toString().padStart(3, '0')}`);
+      }
+    }
+  }
+
+  return forest;
+};
+
+const makeIsTreeFromForestSet = (forest: Set<string>) => (point: Point) =>
+  forest.has(`${point[0].toString().padStart(3, '0')},${point[1].toString().padStart(3, '0')}`);
+
 const processDataSquare = (data: string[]) => {
   const sliced = data.slice();
-  const isTree = makeIsTree(sliced);
+  const forest = transformForestArraysIntoForestSet(sliced);
+  const isTree = makeIsTreeFromForestSet(forest);
   let squarePointSet = new Set<string>();
   for (let topY = 0, lengthY = sliced.length; topY < lengthY; topY++) {
     const topRow = sliced[topY].split('');
@@ -202,43 +219,36 @@ const makeConfirmIsRhombus = (forest: string[]) => (a: Point, b: Point, c: Point
 
 const processDataRhombus = (data: string[]) => {
   const sliced = data.slice();
-  const isTree = makeIsTree(sliced);
+  const forest = transformForestArraysIntoForestSet(sliced);
   const getPossibleRhombusPoints = makeGetPossibleRhombusPoints(sliced);
   const checkForRhombus = makeCheckForRhombus(sliced);
   const confirmIsRhombus = makeConfirmIsRhombus(sliced);
   let rhombusPointSet = new Set<string>();
-  for (let topY = 0, lengthY = sliced.length; topY < lengthY; topY++) {
-    const topRow = sliced[topY].split('');
-    for (let leftX = 0, lengthX = topRow.length; leftX < lengthX; leftX++) {
-      const point1: Point = [leftX, topY];
-      if (!isTree(point1)) {
-        continue;
+  forest.forEach((pointString) => {
+    const [x, y] = pointString.split(',').map((coord) => Number(coord));
+    const point1: Point = [x, y];
+    forest.forEach((point2String) => {
+      const [x2, y2] = point2String.split(',').map((coord) => Number(coord));
+      if (x === x2 && y === y2) {
+        return;
       }
 
-      for (let point2Y = 0; point2Y < lengthY; point2Y++) {
-        for (let point2X = 0; point2X < lengthX; point2X++) {
-          const point2: Point = [point2X, point2Y];
-          if ((point2X === point1[0] && point2Y === point1[1]) || !isTree(point2)) {
-            continue;
+      const point2: Point = [x2, y2];
+      const possibleSquarePoints = getPossibleRhombusPoints(point1, point2);
+      if (possibleSquarePoints.length > 0) {
+        const rhombiArray = possibleSquarePoints.reduce((squares, point3: Point) => {
+          const [hasSquare, point4] = checkForRhombus(point1, point2, point3);
+          if (hasSquare && confirmIsRhombus(point1, point2, point3, point4)) {
+            return [...squares, [point1, point2, point3, point4]] as Rhombus[];
           }
-
-          const possibleSquarePoints = getPossibleRhombusPoints(point1, point2);
-          if (possibleSquarePoints.length > 0) {
-            const rhombiArray = possibleSquarePoints.reduce((squares, point3: Point) => {
-              const [hasSquare, point4] = checkForRhombus(point1, point2, point3);
-              if (hasSquare && confirmIsRhombus(point1, point2, point3, point4)) {
-                return [...squares, [point1, point2, point3, point4]] as Rhombus[];
-              }
-              return squares;
-            }, [] as Rhombus[]);
-            rhombiArray.forEach((square) => {
-              rhombusPointSet = fillRhombusSet(rhombusPointSet, ...stringifyRhombus(square));
-            });
-          }
-        }
+          return squares;
+        }, [] as Rhombus[]);
+        rhombiArray.forEach((square) => {
+          rhombusPointSet = fillRhombusSet(rhombusPointSet, ...stringifyRhombus(square));
+        });
       }
-    }
-  }
+    });
+  });
 
   return rhombusPointSet.size;
 };

@@ -9,22 +9,19 @@ class Node {
   constructor(id: string, connections: string[] = []) {
     this.id = id;
     this.edges = new Set(connections);
-    this.isConnected = this.isConnected.bind(this);
-    this.connect = this.connect.bind(this);
-    this.toString = this.toString.bind(this);
   }
 
-  isConnected(node: Node) {
+  isConnected = (node: Node) => {
     return this.edges.has(node.id);
-  }
+  };
 
-  connect(nodeId: string) {
+  connect = (nodeId: string) => {
     this.edges.add(nodeId);
-  }
+  };
 
-  toString() {
+  toString = () => {
     return `${this.id}: ${Array.from(this.edges.values()).join(',')}`;
-  }
+  };
 }
 
 class Graph {
@@ -32,31 +29,27 @@ class Graph {
 
   constructor() {
     this.nodes = new Map();
-    this.add = this.add.bind(this);
-    this.connect = this.connect.bind(this);
-    this.getCorners = this.getCorners.bind(this);
-    this.toString = this.toString.bind(this);
   }
 
-  add(nodeId: string, connectedNodes?: string[]) {
+  add = (nodeId: string, connectedNodes?: string[]) => {
     const node = this.nodes.get(nodeId) ?? new Node(nodeId);
     this.nodes.set(nodeId, node);
 
     if (connectedNodes) {
       connectedNodes.forEach((connectedId) => this.connect(nodeId, connectedId));
     }
-  }
+  };
 
-  connect(nodeAId: string, nodeBId: string) {
+  connect = (nodeAId: string, nodeBId: string) => {
     const nodeA = this.nodes.get(nodeAId) ?? new Node(nodeAId);
     const nodeB = this.nodes.get(nodeBId) ?? new Node(nodeBId);
     nodeA.connect(nodeBId);
     nodeB.connect(nodeAId);
     this.nodes.set(nodeAId, nodeA);
     this.nodes.set(nodeBId, nodeB);
-  }
+  };
 
-  getCorners() {
+  getCorners = () => {
     const corners: Node[] = [];
     this.nodes.forEach((node, nodeId) => {
       if (node.edges.size === 2) {
@@ -65,43 +58,67 @@ class Graph {
     });
 
     return corners;
-  }
+  };
 
-  toString() {
+  toString = () => {
     return Array.from(this.nodes.values())
       .map((node) => node.toString())
       .join(',');
-  }
+  };
 }
 
 class CoordinateGrid {
   public graph: Map<string, Node>;
+  private nodes: Map<string, string>;
 
   constructor() {
     this.graph = new Map();
-    this.add = this.add.bind(this);
-    this.size = this.size.bind(this);
-    this.get = this.get.bind(this);
-    this.toString = this.toString.bind(this);
+    this.nodes = new Map();
   }
 
-  add(key: string, node: Node) {
+  add = (key: string, node: Node) => {
+    const hasNode = this.nodes.get(node.id);
+    if (hasNode) {
+      console.log('NODE EXISTS!');
+      console.log({ key, node, existingCoordinates: hasNode });
+    }
     this.graph.set(key, node);
-  }
+    this.nodes.set(node.id, key);
+  };
 
-  size() {
+  size = () => {
     return this.graph.size;
-  }
+  };
 
-  get(key: string) {
+  get = (key: string) => {
     return this.graph.get(key);
-  }
+  };
 
-  toString() {
-    return Array.from(this.graph.entries())
-      .map(([coordinate, node]: [string, Node]) => `${coordinate}: ${node.toString()}`)
-      .join('\n');
-  }
+  hasNode = (nodeId: string) => {
+    return this.nodes.has(nodeId);
+  };
+
+  getNodeCoordinates = (nodeId: string) => {
+    return this.nodes.get(nodeId);
+  };
+
+  getNodes = () => {
+    return new Set(this.nodes.keys());
+  };
+
+  toString = () => {
+    const allCoordinates = Array.from(this.graph.keys()).map((key) => key.split(',').map(Number));
+    const maxX = Math.max(...allCoordinates.map(([x]) => x));
+    const maxY = Math.max(...allCoordinates.map(([, y]) => y));
+    const output = [];
+    for (let x = 0; x < maxX; x++) {
+      for (let y = 0; y < maxY; y++) {
+        const coord = `${x},${y}`;
+        output.push(`${coord}: ${this.graph.get(coord)}`);
+      }
+    }
+    return output.join('\n');
+  };
 }
 
 const parseInputRow = (input: string): [string, string[]] => {
@@ -117,7 +134,6 @@ const getUntraversedEdges = (node: Node, traversed: Set<string>) => {
 
 const createArbitraryOrientedGraph = (graph: Graph) => {
   const coordinateGrid = new CoordinateGrid();
-  const traversed = new Set<string>();
   const [firstCorner] = graph.getCorners();
   const [firstEdge] = firstCorner.edges.values();
 
@@ -128,29 +144,29 @@ const createArbitraryOrientedGraph = (graph: Graph) => {
   let flipDirectionNext = false;
   let didFlipDirection = false;
 
-  while (graph.nodes.keys().some((id) => !traversed.has(id))) {
+  while (graph.nodes.keys().some((id) => !coordinateGrid.getNodes().has(id))) {
     coordinateGrid.add(`${x},${y}`, currentNode);
-    traversed.add(currentNode.id);
-    if (!traversed.has(firstEdge)) {
+    if (!coordinateGrid.getNodes().has(firstEdge)) {
       currentNode = graph.nodes.get(firstEdge) as Node;
       x += 1;
       continue;
     }
-    const untraversedEdges = getUntraversedEdges(currentNode, traversed);
+    const untraversedEdges = getUntraversedEdges(currentNode, coordinateGrid.getNodes());
     const nextNode = untraversedEdges.reduce((lowestNode, next) => {
       if (!lowestNode) {
         return next;
       }
       const untraversedLowestNodeEdges = getUntraversedEdges(
         graph.nodes.get(lowestNode) as Node,
-        traversed,
+        coordinateGrid.getNodes(),
       );
-      const untraversedNextEdges = getUntraversedEdges(graph.nodes.get(next) as Node, traversed);
+      const untraversedNextEdges = getUntraversedEdges(
+        graph.nodes.get(next) as Node,
+        coordinateGrid.getNodes(),
+      );
       if (didFlipDirection) {
         const totalLowestNodeEdges = graph.nodes.get(lowestNode)?.edges.size ?? 0;
         const totalNextEdges = graph.nodes.get(next)?.edges.size ?? 0;
-        const nextHasSeenEdges = totalNextEdges === untraversedNextEdges.length;
-        const lowestNodeHasSeenEdges = totalLowestNodeEdges === untraversedLowestNodeEdges.length;
         didFlipDirection = false;
 
         return totalLowestNodeEdges <= totalNextEdges ? next : lowestNode;
@@ -172,7 +188,7 @@ const createArbitraryOrientedGraph = (graph: Graph) => {
       continue;
     }
     if (
-      getUntraversedEdges(currentNode, traversed).length === 1 &&
+      getUntraversedEdges(currentNode, coordinateGrid.getNodes()).length === 1 &&
       coordinateGrid.size() < graph.nodes.size - 2
     ) {
       flipDirectionNext = true;
@@ -191,7 +207,7 @@ p--q--r--t
 X--Y--Z--W
 */
 
-const processData = (rawInput: string[]) => {
+const processData = (rawInput: string[], log = false) => {
   const graph = new Graph();
   rawInput.forEach((input: string) => {
     const [id, edges] = parseInputRow(input);
@@ -203,12 +219,15 @@ const processData = (rawInput: string[]) => {
     key.split(',').map(Number),
   );
   const maxX = Math.max(...allCoordinates.map(([x]) => x));
-  const maxY = Math.max(...allCoordinates.map(([, y]) => y));
 
-  return { center: coordinateGrid.get(`${maxX / 2},${maxX / 2}`)?.id };
+  log && console.log('1:', coordinateGrid.getNodeCoordinates('1'));
+  log && console.log('2:', coordinateGrid.getNodeCoordinates('2'));
+  log && console.log('3:', coordinateGrid.getNodeCoordinates('3'));
+  log && console.log('2026:', coordinateGrid.getNodeCoordinates('2026'));
+  return {
+    center: coordinateGrid.get(`${maxX / 2},${maxX / 2}`)?.id,
+  };
 };
 
-console.log({
-  test: processData(test),
-  data: processData(data),
-});
+console.log({ test: processData(test) });
+console.log({ data: processData(data, true) });
